@@ -1,49 +1,61 @@
-AOS.init();
-
-// NavBar Background Scroll //
-window.onscroll = function() {scrollFunction()};
-		 
-	function scrollFunction() {
-		if (document.documentElement.scrollTop > 100) {
-				
-		document.getElementById("header").style.background = "#ececec";
-		} else {
-			   
-		document.getElementById("header").style.background = "none";
-		}
+// Initialize scroll animations when the library is available.
+if (typeof AOS !== 'undefined') {
+  AOS.init({ duration: 700, easing: 'ease-out-cubic', once: true, offset: 70 });
 }
 
+const header = document.getElementById('header');
+const navLinks = document.getElementById('navLinks');
+const menuToggle = document.getElementById('menuToggle');
+const sections = document.querySelectorAll('main section[id]');
+const navigationAnchors = document.querySelectorAll('.nav-links a[href^="#"]');
 
+function updateHeader() {
+  if (header) header.classList.toggle('scrolled', window.scrollY > 24);
+}
 
-// Get all sections that have an ID defined
-const sections = document.querySelectorAll("section[id]");
+function updateActiveNavigation() {
+  const scrollPosition = window.scrollY + 140;
+  let activeId = '';
 
-// Add an event listener listening for scroll
-window.addEventListener("scroll", navHighlighter);
-
-function navHighlighter() {
-  
-  // Get current scroll position
-  let scrollY = window.pageYOffset;
-  
-  // Now we loop through sections to get height, top and ID values for each
-  sections.forEach(current => {
-    const sectionHeight = current.offsetHeight;
-    const sectionTop = current.offsetTop - 50;
-    sectionId = current.getAttribute("id");
-    
-    /*
-    - If our current scroll position enters the space where current section on screen is, add .active class to corresponding navigation link, else remove it
-    - To know which link needs an active class, we use sectionId variable we are getting while looping through sections as an selector
-    */
-    if (
-      scrollY > sectionTop &&
-      scrollY <= sectionTop + sectionHeight
-    ){
-      document.querySelector(".navbar a[href*=" + sectionId + "]").classList.add("active");
-    } else {
-      document.querySelector(".navbar a[href*=" + sectionId + "]").classList.remove("active");
+  sections.forEach((section) => {
+    if (scrollPosition >= section.offsetTop && scrollPosition < section.offsetTop + section.offsetHeight) {
+      activeId = section.id;
     }
+  });
+
+  navigationAnchors.forEach((link) => {
+    const isActive = link.getAttribute('href') === `#${activeId}`;
+    link.classList.toggle('active', isActive);
   });
 }
 
+function closeMenu() {
+  navLinks?.classList.remove('open');
+  menuToggle?.setAttribute('aria-expanded', 'false');
+  menuToggle?.setAttribute('aria-label', 'Open navigation menu');
+  menuToggle?.querySelector('i')?.classList.replace('bi-x-lg', 'bi-list');
+}
+
+menuToggle?.addEventListener('click', () => {
+  const isOpen = navLinks.classList.toggle('open');
+  menuToggle.setAttribute('aria-expanded', String(isOpen));
+  menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+  const icon = menuToggle.querySelector('i');
+  if (icon) icon.className = isOpen ? 'bi bi-x-lg' : 'bi bi-list';
+});
+
+navigationAnchors.forEach((link) => link.addEventListener('click', closeMenu));
+document.addEventListener('click', (event) => {
+  if (navLinks?.classList.contains('open') && !navLinks.contains(event.target) && !menuToggle?.contains(event.target)) closeMenu();
+});
+window.addEventListener('scroll', () => {
+  updateHeader();
+  updateActiveNavigation();
+}, { passive: true });
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 760) closeMenu();
+});
+
+document.getElementById('currentYear').textContent = new Date().getFullYear();
+updateHeader();
+updateActiveNavigation();
